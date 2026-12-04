@@ -100,7 +100,7 @@ def main():
             peak = torch.cuda.max_memory_allocated() / 1024 ** 3
             results[bs] = tok_s
             print(f"  {bs:>6} {dt:>8.2f} {tok_s:>10.0f} {peak:>8.1f}G")
-            del model, opt, ids, out
+            del model, opt, ids
         except torch.cuda.OutOfMemoryError:
             print(f"  {bs:>6} {'OOM':>8}")
         except Exception as exc:  # noqa: BLE001

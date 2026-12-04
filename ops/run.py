@@ -52,6 +52,8 @@ def build_command(stage, cfg, opts):
     for key, flag in FLAG_MAP:
         val = getattr(opts, key, None)
         if val is not None:
+            if key == "data_path":
+                val = os.path.abspath(str(val))
             cmd += [flag, str(val)]
         elif key in cfg:
             val = cfg[key]
