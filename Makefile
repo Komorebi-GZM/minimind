@@ -6,7 +6,7 @@ ENV ?= minimind
 MM  := micromamba run -n $(ENV)
 LOG := $(shell ls -t logs/*.log 2>/dev/null | head -1)
 
-.PHONY: help setup check data bench smoke pretrain sft monitor clean
+.PHONY: help setup check data bench smoke pretrain sft finish monitor clean
 
 help:
 	@echo "make setup      安装环境（micromamba + torch cu124 + 依赖 + 自检）"
@@ -16,6 +16,7 @@ help:
 	@echo "make smoke      冒烟测试（各几十步，验证链路）"
 	@echo "make pretrain   预训练（自动续训）"
 	@echo "make sft        指令微调（基于 pretrain 权重）"
+	@echo "make finish     训练后一键链：eval + GGUF 导出 + ollama 导入"
 	@echo "make monitor    监控最近一个训练日志"
 	@echo "make clean      清理权重/检查点/日志"
 
@@ -39,6 +40,9 @@ pretrain:
 
 sft:
 	$(MM) python ops/run.py sft
+
+finish:
+	bash ops/finish.sh
 
 monitor:
 	$(MM) python ops/monitor.py --log "$(LOG)"

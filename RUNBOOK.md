@@ -110,14 +110,44 @@ python ops/monitor.py --log logs/pretrain_*.log --on-finish notify
 
 ## 5. 训练之后
 
+### 5.0 一键 finish（推荐）
+
 ```bash
-# 5.1 对话测试（在仓库根目录，权重放 ./out/）
+bash ops/finish.sh
+```
+
+一口气做完三件事：① 用最新 `out/full_sft_768.pth` 跑 `eval_llm.py` 对话测试（自动模式 8 问）→ ② torch 权重转 transformers 格式再转 GGUF → ③ 生成 `out/Modelfile` 并 `ollama create`，之后直接 `ollama run minimind-26m`。
+
+前置条件：
+- 训练已产出 `out/<WEIGHT>_<HIDDEN_SIZE>[_moe].pth`（默认找 `out/full_sft_768.pth`）；
+- GGUF 转换需要 llama.cpp（默认找 `~/llama.cpp`，没有时前两步照常、只跳过 GGUF/ollama）：
+  ```bash
+  git clone https://github.com/ggerganov/llama.cpp ~/llama.cpp
+  pip install -r ~/llama.cpp/requirements.txt
+  ```
+- ollama 未安装时同样只跳过第③步并给出安装命令，不会中断。
+
+常用覆盖（环境变量）：
+
+```bash
+WEIGHT=pretrain bash ops/finish.sh                 # 测其他阶段权重
+OLLAMA_MODEL=my-mm bash ops/finish.sh              # 自定义 ollama 模型名
+LLAMA_CPP_DIR=/path/to/llama.cpp bash ops/finish.sh
+HIDDEN_SIZE=512 LAYERS=8 bash ops/finish.sh        # 非默认结构（MoE 另加 USE_MOE=1）
+```
+
+每步日志写到 `logs/finish_<时间>_<步骤>.log`，任何一步失败立即退出、不静默。
+
+### 5.1 手动分步
+
+```bash
+# 对话测试（在仓库根目录，权重放 ./out/）
 python eval_llm.py --weight full_sft
 
-# 5.2 转成 transformers 格式（方便 vllm / ollama / HF）
+# 转成 transformers 格式（方便 vllm / ollama / HF）
 python scripts/convert_model.py
 
-# 5.3 transformers 格式直接推理
+# transformers 格式直接推理
 python eval_llm.py --load_from ./minimind-out
 ```
 
@@ -195,6 +225,7 @@ MIRROR=modelscope bash ops/fetch_data.sh
 | `run.py` | 训练启动器：套 8GB 预设参数、写日志、自动续训 |
 | `monitor.py` | 实时 loss/token-s/ETA/GPU 监控，跑完可通知或关机 |
 | `smoke_test.sh` | 小样本冒烟，验证整条链路 |
+| `finish.sh` | 训练后一键链：eval → GGUF 导出 → ollama 导入（`make finish`） |
 | `config_4060.json` | 8GB 预设参数（batch/accum/seq/lr），改这里即可改默认行为 |
 
 ---
