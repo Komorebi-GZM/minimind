@@ -224,11 +224,11 @@ minimind2系列旧模型均经过权重映射+（微调训练）QKVO线性层校
 **2024-09-27**
 - 09-27更新pretrain数据集的预处理方式，为了保证文本完整性，放弃预处理成.bin训练的形式（轻微牺牲训练速度）。
 - 目前pretrain预处理后的文件命名为：pretrain_data.csv。
-- 删除了一些冗余的代码。
+- 精简了代码结构，保留更清晰的代码路径。
 
 **2024-09-17**
 - 更新minimind-v1-moe模型
-- 为了防止歧义，不再使用mistral_tokenizer分词，全部采用自定义的minimind_tokenizer作为分词器。
+- 分词统一采用自定义的minimind_tokenizer（历史版本曾使用mistral_tokenizer，为避免歧义已统一为前者）。
 
 **2024-09-01**
 - 更新minimind-v1 (108M)模型，采用minimind_tokenizer，预训练轮次3 + SFT轮次10，更充分训练，性能更强。
@@ -419,7 +419,7 @@ torchrun --nproc_per_node N train_xxx.py
   <tr><td>MiniMind</td><td>6,400</td><td>自定义</td></tr>
 </table>
 
-> 当前主线为避免历史版本歧义并控制整体体积，统一使用 `minimind_tokenizer`，不再维护 `mistral_tokenizer` 版本。
+> 当前主线统一推荐使用 `minimind_tokenizer`：为避免历史版本歧义并控制整体体积，主线仅维护这一个分词器；早期的 `mistral_tokenizer` 版本可作为历史演进参考查阅，新训练请直接使用主线分词器。
 
 尽管 `minimind_tokenizer` 的词表只有 `6400`，编解码效率弱于 `qwen2`、`glm` 等更偏中文友好的 tokenizer，但它能显著压缩 embedding 层和输出层的参数占比，更适合 MiniMind 这类小模型的体积约束。
 从实际使用效果看，这套 tokenizer 并没有明显带来生僻词解码失败的问题，整体仍然足够稳定可用；因此当前主线训练也统一沿用这套词表，而不再额外分叉维护其他 tokenizer 版本。

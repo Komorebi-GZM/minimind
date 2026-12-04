@@ -227,7 +227,7 @@ After this update, maintenance for the entire `minimind-v1` series will be disco
 
 **2024-09-17**
 - Updated minimind-v1-moe model
-- To prevent ambiguity, mistral_tokenizer is no longer used for tokenization, all using custom minimind_tokenizer as the tokenizer.
+- Tokenization uniformly uses the custom minimind_tokenizer (earlier versions used mistral_tokenizer; it has since been consolidated into the mainline tokenizer to avoid ambiguity).
 
 **2024-09-01**
 - Updated minimind-v1 (108M) model, using minimind_tokenizer, pretrain epochs 3 + SFT epochs 10, more thorough training, stronger performance.
