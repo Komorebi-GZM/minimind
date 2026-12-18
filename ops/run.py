@@ -20,7 +20,10 @@ import sys
 import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-CFG_PATH = os.path.join(ROOT, "ops", "config_4060.json")
+CFG_PATH = os.environ.get(
+    "OPS_CONFIG",
+    os.path.join(ROOT, "ops", os.environ.get("OPS_PROFILE", "config_4060.json")),
+)
 STAGES = {
     "pretrain": "train_pretrain.py",
     "sft": "train_full_sft.py",

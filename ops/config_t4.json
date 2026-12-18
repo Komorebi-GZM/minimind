@@ -1,0 +1,34 @@
+{
+  "_comment": "Google Colab 免费 T4 预设（16GB VRAM / 2 vCPU / ~12.7GB RAM）。T4 无原生 BF16，训练脚本内部走 FP16 amp。CPU 只有 2 核：num_workers 压到 0~1，batch 靠大 VRAM 找补。等效 batch 与 4060 档一致（240）。Colab 会话最长 ~12h，断线靠 checkpoint 续训，因此 epochs 切小、每 epoch 必落盘。",
+  "pretrain": {
+    "batch_size": 64,
+    "accumulation_steps": 4,
+    "max_seq_len": 340,
+    "epochs": 1,
+    "num_workers": 1,
+    "learning_rate": 0.0005,
+    "data_path": "../dataset/pretrain_t2t_mini.jsonl",
+    "estimate_hours_per_epoch": "2~3"
+  },
+  "sft": {
+    "batch_size": 32,
+    "accumulation_steps": 1,
+    "max_seq_len": 768,
+    "epochs": 1,
+    "num_workers": 1,
+    "learning_rate": 0.00001,
+    "data_path": "../dataset/sft_t2t_mini.jsonl",
+    "from_weight": "pretrain",
+    "estimate_hours_per_epoch": "1.5~2"
+  },
+  "lora": {
+    "batch_size": 16,
+    "accumulation_steps": 1,
+    "max_seq_len": 768,
+    "epochs": 2,
+    "num_workers": 1,
+    "learning_rate": 0.0001,
+    "data_path": "../dataset/lora_identity.jsonl",
+    "estimate_hours_per_epoch": "0.3~0.5"
+  }
+}
