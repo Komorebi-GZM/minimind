@@ -1,5 +1,7 @@
 # 训练档位矩阵（一般化方案）
 
+> **2026-12-18 T4 实机实测已回填**：吞吐饱和点、真实耗时、接力纪律见下文「T4 实测回填」一节；数值以该节为准。
+
 run.py 默认读 `config_4060.json`；换机器不改代码，只换环境变量：
 
 ```bash
@@ -34,3 +36,29 @@ OPS_CONFIG=/path/to/my.json python ops/run.py pretrain  # 任意自定义档
 只能零碎时间 / 想先看曲线 → Colab T4（config_t4.json）
 两者都在跑 → 互斥纪律：4060 训练期间不跑 Strata/推理占卡
 ```
+
+## T4 实测回填（2026-12-18，hidden=768 / layers=8 / 63.91M 参数 / FP16 AMP）
+
+**吞吐实测**（T4 14.56 GiB 可用显存，均无 OOM）：
+
+| 阶段 | 采纳配置 | 峰值显存 | token/s | 说明 |
+|---|---|---|---|---|
+| pretrain (seq 340) | **48×5** | 8.38 GB | 23,900 | 64×1 显存 10.86GB 但吞吐反而略低——**饱和点在 48** |
+| sft (seq 768) | **16×2** | 6.55 GB | 21,790 | 32×1 要 12.13GB 且更慢——**饱和点在 16** |
+| lora | 16×1 | — | — | 全程 <1h，无压力 |
+
+**真实耗时**（按 mini 数据集实测条数推算，原估算低估 2-3×）：
+
+- pretrain 1 epoch ≈ **6.5-7.5h**（约 159.5 万条 × 340 ≈ 5.4 亿 token）
+- sft 1 epoch ≈ **6-7h**（约 57.4 万条 × 768 ≈ 4.4 亿 token）
+- pretrain+sft 合计 12.5-14.5h > 单会话可承受——**必须跨会话接力**
+
+**接力纪律（免费 T4 硬前提）**：
+
+1. Colab 预装依赖全过检测（transformers 5.x / torch 2.14 / numpy 2.4），**不跑 requirements.txt**
+2. `--save-interval 500`（约 8 分钟一档）：比 250 折中——Drive 单文件写 700MB 的 resume.pth 太慢，250 频率会吃掉训练时间；断线最多返工 8 分钟。**Drive 上只保留最近 2 份 checkpoint**
+3. **先挂 Drive，再软链 `checkpoints/` 和 `out/` 进去**——落盘直达 Drive，会话被回收不丢进度
+4. 断线重连：`--from_resume 1` 从最新 checkpoint 接力；拉回 4060 也用同一份 checkpoint（跨机兼容）
+5. **权重永不进 git**：resume.pth（含 AdamW 双优化器状态）单文件 >700MB，触发 GitHub 100MB 拦截。git 只存代码/配置/日志；权重只走 Drive 或本机
+6. 单次会话控制在 ~2 小时内主动收工，避免撞动态回收后的冷却期；数据集下载用 HTTP Range 抽样先验体量，别耗 GPU 时间
+

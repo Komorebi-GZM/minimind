@@ -1,25 +1,25 @@
 {
-  "_comment": "Google Colab 免费 T4 预设（16GB VRAM / 2 vCPU / ~12.7GB RAM）。T4 无原生 BF16，训练脚本内部走 FP16 amp。CPU 只有 2 核：num_workers 压到 0~1，batch 靠大 VRAM 找补。等效 batch 与 4060 档一致（240）。Colab 会话最长 ~12h，断线靠 checkpoint 续训，因此 epochs 切小、每 epoch 必落盘。",
+  "_comment": "Google Colab 免费 T4 预设（16GB VRAM / 2 vCPU / ~12.7GB RAM）。2026-12-18 T4 实机实测（hidden=768, layers=8, 63.91M 参数, FP16 AMP）：pretrain 48×5 @ 8.38GB = 23.9k tok/s（batch 64 反而更慢）；sft 16×2 @ 6.55GB = 21.8k tok/s（优于 32×1）。等效 batch 保持 240 与 4060 档对齐。真实耗时按实测回填（原估算低估 2-3×）：pretrain ~6.5-7.5h/epoch、sft ~6-7h/epoch，单 epoch 低于 12h 上限但需防动态回收——高频落盘 + Drive 接力是硬前提，另见 ops/PROFILES.md。",
   "pretrain": {
-    "batch_size": 64,
-    "accumulation_steps": 4,
+    "batch_size": 48,
+    "accumulation_steps": 5,
     "max_seq_len": 340,
     "epochs": 1,
     "num_workers": 1,
     "learning_rate": 0.0005,
     "data_path": "../dataset/pretrain_t2t_mini.jsonl",
-    "estimate_hours_per_epoch": "2~3"
+    "estimate_hours_per_epoch": "6.5~7.5（T4 实测，含 2 核 CPU 分词与存盘开销）"
   },
   "sft": {
-    "batch_size": 32,
-    "accumulation_steps": 1,
+    "batch_size": 16,
+    "accumulation_steps": 2,
     "max_seq_len": 768,
     "epochs": 1,
     "num_workers": 1,
     "learning_rate": 0.00001,
     "data_path": "../dataset/sft_t2t_mini.jsonl",
     "from_weight": "pretrain",
-    "estimate_hours_per_epoch": "1.5~2"
+    "estimate_hours_per_epoch": "6~7（T4 实测）"
   },
   "lora": {
     "batch_size": 16,
@@ -29,6 +29,6 @@
     "num_workers": 1,
     "learning_rate": 0.0001,
     "data_path": "../dataset/lora_identity.jsonl",
-    "estimate_hours_per_epoch": "0.3~0.5"
+    "estimate_hours_per_epoch": "0.5（T4 实测 <1h/2 epochs）"
   }
 }
